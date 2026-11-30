@@ -7,7 +7,7 @@ CaptureFSM(outfit/capture_fsm.py)으로 '정지 -> 앞모습 -> 뒤돌기 -> 정
 실행 예
   python outfit_capture.py                         # 노트북 카메라, 기본값(N=2초, motion_face)
   python outfit_capture.py --stable-sec 3 --mode motion
-  python outfit_capture.py --record exp/pass.mp4   # 실험용: 영상과 관측 로그를 함께 저장
+  python outfit_capture.py --record pass1.mp4      # 실험용: 영상은 ~/Desktop/OutfitLog_private/ 에 저장
   python outfit_capture.py --source exp/pass.mp4 --no-upload   # 녹화 영상으로 재현
 
 매 프레임 관측값(박스, 얼굴, 상태)은 experiments/logs/<시각>.csv 에 기록된다.
@@ -36,6 +36,8 @@ from outfit.capture_fsm import (CaptureFSM, FsmConfig, Observation, MODES, EV_FR
 from outfit.tagger import tag_outfit, provider_name
 
 STUDENT_TAG = os.environ.get('STUDENT_TAG', '5649')   # 게시글 제목에 학번 뒤 4자리 표기
+# 개인정보 보호: 녹화 영상은 프로젝트(저장소) 밖 개인 폴더에만 저장 -> git·서버·LLM 어디에도 올라가지 않음
+PRIVATE_DIR = pathlib.Path(os.environ.get('OUTFIT_PRIVATE_DIR', '~/Desktop/OutfitLog_private')).expanduser()
 LOG_FIELDS = ['frame', 't', 'W', 'H', 'n_person', 'x1', 'y1', 'x2', 'y2', 'conf', 'face',
               'state', 'in_position', 'reason', 'stable_for', 'moved', 'events']
 
@@ -163,7 +165,7 @@ def main():
     ap.add_argument('--stable-sec', type=float, default=2.0, help='N: 정지 판정 시간(초)')
     ap.add_argument('--mode', choices=MODES, default='motion_face', help='뒤돌기 판정 방식')
     ap.add_argument('--turn-timeout', type=float, default=15.0)
-    ap.add_argument('--record', default='', help='원본 영상 저장 경로 (실험용)')
+    ap.add_argument('--record', default='', help='녹화 파일 이름 (실험용, PRIVATE_DIR 에 저장)')
     ap.add_argument('--label', default='', help='실험 시나리오 이름 (로그 파일명에 붙음)')
     ap.add_argument('--no-upload', action='store_true', help='서버 게시 없이 로컬 저장만')
     ap.add_argument('--no-tag', action='store_true', help='LLM 태그 생략 (태그 실패로 게시)')
@@ -219,9 +221,11 @@ def main():
             if not ok:
                 break
             if args.record and writer is None:
-                pathlib.Path(args.record).parent.mkdir(parents=True, exist_ok=True)
+                record_path = PRIVATE_DIR / pathlib.Path(args.record).name   # 폴더를 적어도 이름만 사용
+                PRIVATE_DIR.mkdir(parents=True, exist_ok=True)
+                print(f'[Edge] 녹화 저장(개인 폴더): {record_path}')
                 h, w = frame.shape[:2]
-                writer = cv2.VideoWriter(args.record, cv2.VideoWriter_fourcc(*'mp4v'), 15 if live else fps, (w, h))
+                writer = cv2.VideoWriter(str(record_path), cv2.VideoWriter_fourcc(*'mp4v'), 15 if live else fps, (w, h))
             if writer:
                 writer.write(frame)
 
@@ -237,6 +241,8 @@ def main():
                           'state': st.state, 'in_position': int(st.in_position), 'reason': st.reason,
                           'stable_for': round(st.stable_for, 2), 'moved': int(st.moved),
                           'events': '|'.join(events)})
+            if events or frame_i % 30 == 0:
+                log_f.flush()   # 실행 중에도 로그를 확인할 수 있도록 주기적으로 기록
 
             for ev in events:
                 print(f'[F1] t={t:6.1f}s  {ev}')

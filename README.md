@@ -26,6 +26,7 @@ Client_System/  Android Native App (Java) - 착장 목록·검색·상세       
 | `LLM_PROVIDER` | Edge | `gemini` / `openai` / `none` (생략 시 키가 있는 쪽) |
 | `GEMINI_MODEL`, `OPENAI_MODEL` | Edge | 선택, 기본 `gemini-2.5-flash` / `gpt-4o-mini` |
 | `STUDENT_TAG` | Edge | 게시글 제목 표기, 기본 `5649` |
+| `OUTFIT_PRIVATE_DIR` | Edge | 실험 녹화 저장 폴더, 기본 `~/Desktop/OutfitLog_private` (저장소 밖) |
 | `DJANGO_SECRET_KEY`, `DJANGO_DEBUG` | Service | 배포 시 비밀키 설정, `DJANGO_DEBUG=0` |
 | `SIMILAR_DAYS` | Service | 유사 코디 판정 기간, 기본 7 |
 | `DJANGO_API_TOKEN`, `SERVER_URL` | Client | `~/.gradle/gradle.properties` 에 작성 (저장소 밖) |
@@ -70,8 +71,10 @@ DJANGO_API_TOKEN=<서버에서 발급한 토큰>
 ### 1) 정지 시간 N·뒤돌기 판정 값을 정한 근거 — `experiments/sweep_fsm.py`
 1. 시나리오별로 녹화하면서 실행합니다. 프레임마다 YOLO 박스·얼굴 검출 결과가 `experiments/logs/*.csv` 로 남습니다.
    ```bash
-   python outfit_capture.py --label normal1 --record experiments/videos/normal1.mp4 --no-upload --no-tag
+   python outfit_capture.py --label normal1 --record normal1.mp4 --no-upload --no-tag
    ```
+   녹화 영상은 개인정보이므로 저장소 밖 `~/Desktop/OutfitLog_private/` 에만 저장됩니다 (`OUTFIT_PRIVATE_DIR` 로 변경 가능).
+   저장소에는 숫자만 담긴 관측 로그(CSV)와 결과표만 올립니다.
    권장 시나리오: 정상(앞→뒤) 5회, 화면 앞 지나가기 3회, 뒤돌지 않고 서 있기(폰 보기) 3회, 처음부터 뒤돌아 서기 2회
 2. `experiments/scenarios.csv` 에 로그 파일과 기대 세트 수를 적습니다 (`experiments/scenarios.example.csv` 참고).
 3. 같은 로그로 N=0.5~3초 × 판정 모드 3개(`stable` / `motion` / `motion_face`)를 다시 돌려 비교합니다.
