@@ -210,6 +210,7 @@ class OutfitAPITest(APITestCase):
         self.outfit("diff", iso(2), top=("니트", "회색"))  # 색이 다름
         today = self.outfit("today", iso(0))
         self.assertEqual([s["id"] for s in today["similar_recent"]], [mid["id"]])
+        self.assertTrue(today["similar_recent"][0]["created_date"].endswith("+09:00"))  # 한국 시간으로 응답
         res = self.client.get(f"{self.url}{today['id']}/similar/")
         self.assertTrue(res.data["similar_recent"])
         self.assertEqual(res.data["days"], 7)

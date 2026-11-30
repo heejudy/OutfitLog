@@ -4,10 +4,6 @@
 
     <!--인터넷 접근 권한-->
     <uses-permission android:name="android.permission.INTERNET"/>
-    <!--저장공간 접근을 위한 권한-->
-    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE"/>
-    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
-    <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE"/>
 
     <application
         android:allowBackup="true"
@@ -29,8 +25,9 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <!-- 상세 화면: 앞·뒤 사진, 태그, 유사 코디 (F3) -->
         <activity
-            android:name=".UploadActivity"
+            android:name=".DetailActivity"
             android:exported="false" />
     </application>
 

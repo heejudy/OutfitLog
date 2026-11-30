@@ -25,6 +25,11 @@ android {
             "DJANGO_API_TOKEN",
             "\"$djangoToken\""
         )
+
+        // 서버 주소: 기본은 PythonAnywhere, 로컬 테스트 시 -PSERVER_URL=http://10.0.2.2:8000
+        val serverUrl = project.findProperty("SERVER_URL")?.toString()
+            ?: "https://heeju1223.pythonanywhere.com"
+        buildConfigField("String", "SERVER_URL", "\"$serverUrl\"")
     }
 
     buildFeatures {

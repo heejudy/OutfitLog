@@ -1,5 +1,7 @@
 import json
 
+from django.utils import timezone
+
 from blog.models import Post
 from rest_framework import serializers
 
@@ -62,5 +64,5 @@ class PostSerializer(serializers.ModelSerializer):
             url = p.image.url if p.image else None
             if url and request is not None:
                 url = request.build_absolute_uri(url)
-            items.append({'id': p.id, 'created_date': p.created_date, 'title': p.title, 'image': url})
+            items.append({'id': p.id, 'created_date': timezone.localtime(p.created_date).isoformat(), 'title': p.title, 'image': url})
         return items
