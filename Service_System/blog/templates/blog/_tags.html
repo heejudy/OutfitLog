@@ -1,0 +1,9 @@
+<div class="outfit-tags">
+    {% if post.tag_status == 'ok' %}
+        {% for t in post.tags %}<a class="tag" href="/?tag={{ t|urlencode }}">#{{ t }}</a>{% endfor %}
+    {% elif post.tag_status == 'failed' %}
+        <span class="tag tag-muted">태그 실패</span>
+    {% else %}
+        <span class="tag tag-muted">태그 대기</span>
+    {% endif %}
+</div>

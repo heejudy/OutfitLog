@@ -80,3 +80,22 @@ h1, h2, h3, h4 {
     max-width: 640px;
     border-radius: 6px;
 }
+
+/* ---------------- Outfit Log (FinalTerm) ---------------- */
+.outfit-search { margin-bottom: 30px; }
+.outfit-search .form-control { margin: 0 6px 6px 0; }
+.outfit-count { color: #777; }
+.outfit-pair { display: flex; gap: 12px; flex-wrap: wrap; }
+.outfit-pair figure { flex: 1 1 200px; max-width: 320px; margin: 0; }
+.outfit-pair.detail figure { max-width: 480px; }
+.outfit-pair img { width: 100%; border-radius: 6px; object-fit: cover; }
+.outfit-pair figcaption { color: #888; font-size: 12px; text-align: center; }
+.outfit-tags { margin: 10px 0; }
+.tag { display: inline-block; padding: 2px 10px; margin: 0 6px 6px 0; border-radius: 12px;
+       background: #eef3f8; color: #2a5d8a; font-size: 13px; }
+.tag-muted { background: #f0f0f0; color: #888; }
+.similar-badge { display: inline-block; padding: 3px 10px; border-radius: 4px; background: #fff3e0;
+                 color: #b25e00; font-size: 13px; font-weight: bold; }
+.similar-box { background: #fff3e0; border-left: 4px solid #f28c00; padding: 10px 14px; margin: 12px 0; }
+.similar-box ul { margin: 6px 0 0; padding-left: 18px; }
+.outfit-label { font-size: 16px; color: #444; }

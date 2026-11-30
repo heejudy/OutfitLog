@@ -1,14 +1,30 @@
 {% extends 'blog/base.html' %}
 
 {% block content %}
+    {# F3: 날짜·태그 검색 #}
+    <form method="get" class="outfit-search form-inline">
+        <input type="text" name="tag" value="{{ q_tag }}" placeholder="태그 (예: 청바지 파랑)" class="form-control">
+        <input type="date" name="date" value="{{ q_date }}" class="form-control">
+        <button type="submit" class="btn btn-default">검색</button>
+        {% if q_tag or q_date %}<a href="/" class="btn btn-link">전체</a>{% endif %}
+    </form>
+    {% if q_tag or q_date %}<p class="outfit-count">검색 결과 {{ posts|length }}건</p>{% endif %}
+
     {% for post in posts %}
     <div class="post">
-        <div class="date">
-            {{ post.published_date }}
-        </div>
+        <div class="date">{{ post.created_date|date:"Y-m-d H:i" }}</div>
         <h1><a href="{% url 'post_detail' pk=post.pk %}">{{ post.title }}</a></h1>
-        {% if post.text %}<p>{{ post.text|linebreaksbr }}</p>{% endif %}
-        <img src="{{ post.image.url }}" class="rounded intruder-image-list" alt="{{post.title}}">
+        <div class="outfit-pair">
+            <figure><img src="{{ post.image.url }}" alt="앞모습"><figcaption>앞</figcaption></figure>
+            {% if post.image_back %}
+            <figure><img src="{{ post.image_back.url }}" alt="뒷모습"><figcaption>뒤</figcaption></figure>
+            {% endif %}
+        </div>
+        {% include 'blog/_tags.html' %}
+        {% if post.similar_recent %}<span class="similar-badge">유사 코디 최근 착용 ({{ similar_days }}일 이내)</span>{% endif %}
+        {% if post.text %}<p class="outfit-text">{{ post.text|linebreaksbr }}</p>{% endif %}
     </div>
+    {% empty %}
+    <p>기록이 없습니다.</p>
     {% endfor %}
 {% endblock %}

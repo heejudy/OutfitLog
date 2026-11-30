@@ -2,18 +2,36 @@
 
 {% block content %}
 <div class="post">
-    {% if post.published_date %}
-    <div class="date">
-        {{ post.published_date }}
-    </div>
-    {% endif %}
+    <div class="date">{{ post.created_date|date:"Y-m-d H:i" }}</div>
     {% if user.is_authenticated %}
     <a class="btn btn-default" href="{% url 'post_edit' pk=post.pk %}">
         <span class="glyphicon glyphicon-pencil"></span>
     </a>
     {% endif %}
     <h1>{{ post.title }}</h1>
-    <p>{{ post.text|linebreaksbr }}</p>
-    <img src="{{ post.image.url }}" class="rounded intruder-image-detail" alt="{{ post.title }}">
+    {% if post.outfit_label %}<p class="outfit-label">{{ post.outfit_label }}</p>{% endif %}
+    {% include 'blog/_tags.html' %}
+
+    {# F3: 최근 N일 유사 코디 #}
+    {% if similar %}
+    <div class="similar-box">
+        <strong>유사 코디 최근 착용</strong> — {{ similar_days }}일 안에 상·하의 종류·색상이 같은 기록 {{ similar|length }}건
+        <ul>
+        {% for s in similar %}
+            <li><a href="{% url 'post_detail' pk=s.pk %}">{{ s.created_date|date:"m/d" }} {{ s.title }}</a></li>
+        {% endfor %}
+        </ul>
+    </div>
+    {% elif post.tag_status == 'ok' %}
+    <p class="outfit-count">최근 {{ similar_days }}일 안에 같은 조합 기록 없음</p>
+    {% endif %}
+
+    <div class="outfit-pair detail">
+        <figure><img src="{{ post.image.url }}" alt="앞모습"><figcaption>앞</figcaption></figure>
+        {% if post.image_back %}
+        <figure><img src="{{ post.image_back.url }}" alt="뒷모습"><figcaption>뒤</figcaption></figure>
+        {% endif %}
+    </div>
+    {% if post.text %}<p>{{ post.text|linebreaksbr }}</p>{% endif %}
 </div>
 {% endblock %}

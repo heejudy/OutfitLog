@@ -150,3 +150,88 @@ class EdgeUploadAPITest(APITestCase):
         self.client.post(self.url, self.edge_payload("new"), format="multipart")
         res = self.client.get(self.url)
         self.assertEqual([p["uid"] for p in res.data][:2], ["new", "old"])
+
+
+# ---------------------------------------------------------------------------
+# FinalTerm - F1(앞·뒤 세트) / F2(태그 저장) / F3(날짜·태그 검색, 유사 코디)
+# ---------------------------------------------------------------------------
+from datetime import timedelta
+
+from django.utils import timezone
+
+
+@override_settings(MEDIA_ROOT=TEMP_MEDIA, SIMILAR_DAYS=7)
+class OutfitAPITest(APITestCase):
+
+    def setUp(self):
+        User = get_user_model()
+        self.user = User.objects.create_superuser(username="edge5649", email="e@example.com", password="EdgePassword123!")
+        self.client.credentials(HTTP_AUTHORIZATION="Token " + Token.objects.create(user=self.user).key)
+        self.url = "/api_root/Post/"
+
+    def outfit(self, uid, when, top=("니트", "베이지"), bottom=("청바지", "파랑"), status="ok"):
+        data = {
+            "uid": uid, "title": f"{when[:10]} 착장 (5649)", "text": "",
+            "created_date": when, "published_date": when,
+            "image": make_jpeg("front.jpg"), "image_back": make_jpeg("back.jpg"),
+            "top_type": top[0], "top_color": top[1], "bottom_type": bottom[0], "bottom_color": bottom[1],
+            "outer_type": "없음", "outer_color": "", "tag_status": status,
+        }
+        res = self.client.post(self.url, data, format="multipart")
+        self.assertEqual(res.status_code, 201, res.data)
+        return res.data
+
+    def test_front_back_and_tags_saved(self):
+        """F1/F2: 앞·뒤 사진 2장과 태그가 게시물 1건으로 저장"""
+        data = self.outfit("set-1", "2026-12-01T08:00:00+09:00")
+        self.assertTrue(data["image"].endswith(".jpg"))
+        self.assertTrue(data["image_back"].endswith(".jpg"))
+        self.assertEqual(data["tags"], ["니트", "베이지", "청바지", "파랑"])
+        self.assertEqual(data["outfit_label"], "베이지 니트 + 파랑 청바지")
+        self.assertEqual(Post.objects.count(), 1)
+
+    def test_filter_by_tag_and_date(self):
+        """F3: 태그 검색(여러 단어 AND)과 날짜 검색"""
+        self.outfit("a", "2026-12-01T08:00:00+09:00")
+        self.outfit("b", "2026-12-02T08:00:00+09:00", top=("셔츠", "흰색"), bottom=("슬랙스", "검정"))
+        self.assertEqual(len(self.client.get(self.url, {"tag": "청바지"}).data), 1)
+        self.assertEqual(len(self.client.get(self.url, {"tag": "#셔츠 검정"}).data), 1)
+        self.assertEqual(len(self.client.get(self.url, {"tag": "셔츠 파랑"}).data), 0)
+        res = self.client.get(self.url, {"date": "2026-12-02"})
+        self.assertEqual([p["uid"] for p in res.data], ["b"])
+        self.assertEqual(len(self.client.get(self.url, {"date": "잘못된값"}).data), 0)
+
+    def test_similar_recent_within_days(self):
+        """F3: 7일 이내 같은 상·하의 종류·색상 -> 유사 코디, 8일 전·다른 색은 제외"""
+        now = timezone.localtime()
+        iso = lambda d: (now - timedelta(days=d)).isoformat()
+        old = self.outfit("old", iso(8))           # 기간 밖
+        mid = self.outfit("mid", iso(3))           # 기간 안, 같은 조합
+        self.outfit("diff", iso(2), top=("니트", "회색"))  # 색이 다름
+        today = self.outfit("today", iso(0))
+        self.assertEqual([s["id"] for s in today["similar_recent"]], [mid["id"]])
+        res = self.client.get(f"{self.url}{today['id']}/similar/")
+        self.assertTrue(res.data["similar_recent"])
+        self.assertEqual(res.data["days"], 7)
+        # 가장 오래된 기록은 그 이전 기록이 없으므로 유사 코디 없음
+        self.assertEqual(self.client.get(f"{self.url}{old['id']}/").data["similar_recent"], [])
+
+    def test_failed_tag_post_is_still_saved_but_not_similar(self):
+        """F2: 태그 실패여도 사진은 게시되고, 유사 코디 비교에서는 제외"""
+        self.outfit("x1", "2026-12-01T08:00:00+09:00")
+        data = self.outfit("x2", "2026-12-02T08:00:00+09:00", top=("", ""), bottom=("", ""), status="failed")
+        self.assertEqual(data["tag_status"], "failed")
+        self.assertEqual(data["similar_recent"], [])
+
+    def test_tag_list_api(self):
+        self.outfit("t1", "2026-12-01T08:00:00+09:00")
+        self.outfit("t2", "2026-12-02T08:00:00+09:00", top=("셔츠", "흰색"))
+        res = self.client.get(self.url + "tags/")
+        self.assertEqual(res.data[0], {"tag": "청바지", "count": 2})
+
+    def test_web_list_search(self):
+        """웹 블로그 목록에서도 태그 검색 동작"""
+        self.outfit("w1", "2026-11-01T08:00:00+09:00")  # 게시 시각이 지난 기록만 웹에 노출
+        res = self.client.get("/", {"tag": "청바지"})
+        self.assertContains(res, "#청바지")
+        self.assertContains(res, "검색 결과 1건")
