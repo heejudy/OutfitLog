@@ -235,3 +235,11 @@ class OutfitAPITest(APITestCase):
         res = self.client.get("/", {"tag": "청바지"})
         self.assertContains(res, "#청바지")
         self.assertContains(res, "검색 결과 1건")
+
+    def test_tag_raw_string_is_parsed(self):
+        """엣지는 multipart 로 tag_raw 를 JSON 문자열로 보냄 -> 객체로 저장·응답"""
+        data = {"uid": "raw-1", "title": "t", "image": make_jpeg(), "image_back": make_jpeg(),
+                "tag_status": "failed", "tag_raw": '{"provider": "none", "attempts": []}'}
+        res = self.client.post(self.url, data, format="multipart")
+        self.assertEqual(res.status_code, 201, res.data)
+        self.assertEqual(res.data["tag_raw"]["provider"], "none")

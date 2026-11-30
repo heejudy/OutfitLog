@@ -1,5 +1,19 @@
+import json
+
 from blog.models import Post
 from rest_framework import serializers
+
+
+class JSONStringField(serializers.JSONField):
+    """multipart 업로드에서는 JSON 이 문자열로 오므로 문자열이면 파싱, 응답은 객체 그대로."""
+
+    def to_internal_value(self, data):
+        if isinstance(data, str):
+            try:
+                data = json.loads(data) if data.strip() else None
+            except ValueError:
+                self.fail('invalid')
+        return super().to_internal_value(data)
 
 
 class PostSerializer(serializers.ModelSerializer):
@@ -7,6 +21,7 @@ class PostSerializer(serializers.ModelSerializer):
     tags = serializers.ListField(child=serializers.CharField(), read_only=True)
     outfit_label = serializers.CharField(read_only=True)
     similar_recent = serializers.SerializerMethodField()
+    tag_raw = JSONStringField(required=False, allow_null=True)
 
     class Meta:
         model = Post
