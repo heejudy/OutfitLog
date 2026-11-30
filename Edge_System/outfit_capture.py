@@ -15,13 +15,16 @@ CaptureFSM(outfit/capture_fsm.py)으로 '정지 -> 앞모습 -> 뒤돌기 -> 정
 """
 import argparse
 import csv
+import faulthandler
 import json
 import os
 import pathlib
+import signal
 import subprocess
 import sys
 import threading
 import time
+import traceback
 import uuid
 from datetime import datetime
 
@@ -99,7 +102,7 @@ def crop_person(frame, box, pad=0.08, max_side=960):
     s = max_side / max(img.shape[:2])
     if s < 1:
         img = cv2.resize(img, None, fx=s, fy=s, interpolation=cv2.INTER_AREA)
-    return img
+    return img.copy()   # 원본 프레임 버퍼와 분리 (카메라가 버퍼를 재사용해도 안전)
 
 
 # ---------------------------------------------------------------- 오버레이
@@ -208,11 +211,28 @@ def main():
                                                      ensure_ascii=False, indent=2), encoding='utf-8')
     print(f'[Edge] 관측 로그: {log_path}')
 
+    # 실행 기록: 어떻게 끝났는지(정상 / 오류 / 강제 종료 신호) 파일로 남김
+    run_log = open(log_dir / f'{name}_run.txt', 'a', encoding='utf-8')
+    faulthandler.enable(file=run_log)            # 네이티브 크래시(segfault 등)도 기록
+
+    def note(msg):
+        line = f'{datetime.now():%H:%M:%S} {msg}'
+        print(line)
+        run_log.write(line + '\n')
+        run_log.flush()
+
+    def on_signal(signum, _frame):
+        note(f'[Edge] 종료 신호 수신: {signal.Signals(signum).name} (외부에서 프로세스를 끝냄)')
+        raise KeyboardInterrupt
+    for sig in (signal.SIGTERM, signal.SIGHUP):
+        signal.signal(sig, on_signal)
+    note(f'[Edge] 시작 source={args.source} mode={cfg.mode} N={cfg.stable_sec}')
+
     writer = None
     cap_dir = ROOT / 'captures'
     t_start = time.monotonic()
     frame_i = 0
-    front_img, set_created = None, None
+    front_img, set_created, set_dir, set_id = None, None, None, None
     counts = {EV_FRONT: 0, EV_BACK: 0, EV_CANCEL: 0}
 
     try:
@@ -250,21 +270,26 @@ def main():
                     counts[EV_FRONT] += 1
                     front_img = crop_person(frame, box)
                     set_created = datetime.now().astimezone()
+                    # 앞모습은 찍는 즉시 저장 -> 뒷모습 전에 프로그램이 끝나도 사진이 남음
+                    set_id = f'{set_created:%Y%m%d_%H%M%S}_{uuid.uuid4().hex[:8]}'
+                    set_dir = cap_dir / set_id
+                    set_dir.mkdir(parents=True, exist_ok=True)
+                    ok_w = cv2.imwrite(str(set_dir / 'front.jpg'), front_img, [cv2.IMWRITE_JPEG_QUALITY, 90])
+                    note(f'[F1] 앞모습 저장 {"OK" if ok_w else "실패"}: {set_dir / "front.jpg"}')
                 elif ev == EV_PROMPT:
                     speak('뒤로 돌아 주세요')
                 elif ev == EV_BACK:
                     counts[EV_BACK] += 1
+                    ok_w = cv2.imwrite(str(set_dir / 'back.jpg'), crop_person(frame, box), [cv2.IMWRITE_JPEG_QUALITY, 90])
+                    note(f'[F1] 뒷모습 저장 {"OK" if ok_w else "실패"} -> 세트 완료: {set_dir}')
                     speak('', sound='Hero')
-                    set_id = f'{set_created:%Y%m%d_%H%M%S}_{uuid.uuid4().hex[:8]}'
-                    set_dir = cap_dir / set_id
-                    set_dir.mkdir(parents=True, exist_ok=True)
-                    cv2.imwrite(str(set_dir / 'front.jpg'), front_img, [cv2.IMWRITE_JPEG_QUALITY, 90])
-                    cv2.imwrite(str(set_dir / 'back.jpg'), crop_person(frame, box), [cv2.IMWRITE_JPEG_QUALITY, 90])
-                    print(f'[F1] 세트 저장: {set_dir}')
                     threading.Thread(target=finalize_set, args=(set_id, set_dir, set_created, uploader, args),
                                      daemon=False).start()
                 elif ev == EV_CANCEL:
                     counts[EV_CANCEL] += 1
+                    if set_dir is not None:   # 뒷모습 없이 취소된 앞모습은 따로 표시
+                        (set_dir / 'CANCELLED').write_text('뒷모습 촬영 시간 초과', encoding='utf-8')
+                    note('[F1] 세트 취소 (뒷모습 시간 초과)')
                     speak('촬영을 취소했어요', sound='Basso')
 
             if not args.no_view:
@@ -274,14 +299,19 @@ def main():
                 if cv2.waitKey(1) & 0xFF == ord('q'):
                     break
             frame_i += 1
+    except KeyboardInterrupt:
+        note('[Edge] 중단됨 (Ctrl-C 또는 종료 신호)')
+    except Exception:
+        note('[Edge] 오류로 종료:\n' + traceback.format_exc())
+        raise
     finally:
         cap.release()
         if writer:
             writer.release()
         log_f.close()
         cv2.destroyAllWindows()
-        print(f'[Edge] 종료: 앞 {counts[EV_FRONT]}회, 세트 {counts[EV_BACK]}개, 취소 {counts[EV_CANCEL]}회, '
-              f'{frame_i}프레임 / 로그 {log_path}')
+        note(f'[Edge] 종료: 앞 {counts[EV_FRONT]}회, 세트 {counts[EV_BACK]}개, 취소 {counts[EV_CANCEL]}회, '
+             f'{frame_i}프레임 / 로그 {log_path}')
         for th in threading.enumerate():
             if th is not threading.current_thread() and not th.daemon:
                 th.join(timeout=60)
