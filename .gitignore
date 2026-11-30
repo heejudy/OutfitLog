@@ -37,3 +37,5 @@ Service_System/media/
 # 실험 영상(개인 영상)은 저장소에 올리지 않음, 관측 로그(CSV)와 결과표만 커밋
 Edge_System/experiments/videos/
 Edge_System/edge_queue_failed/
+Edge_System/.env
+!.env.example

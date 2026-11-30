@@ -1,0 +1,5 @@
+log,scenario,expected_sets,note
+20261201_081500_normal1.csv,정상(앞-뒤),1,
+20261201_082000_pass1.csv,지나가기,0,
+20261201_082300_noturn1.csv,뒤돌지 않음,0,정면으로 서서 폰 보기
+20261201_082600_backfirst1.csv,처음부터 뒤돌기,0,
