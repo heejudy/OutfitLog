@@ -4,7 +4,9 @@
 # Base ------------------------------------------------------------------------
 matplotlib>=3.3
 numpy>=1.23.5
-opencv-python>=4.6.0
+opencv-python>=4.9,<5  # 5.x 는 imwrite 인자 등이 달라 4.x 고정
+opencv-contrib-python>=4.9,<5  # mediapipe 가 요구, opencv-python 과 같은 버전으로 설치
+mediapipe>=0.10  # F1 손바닥 신호(gesture 모드)
 pillow>=10.3.0
 psutil  # system resources
 PyYAML>=5.3.1

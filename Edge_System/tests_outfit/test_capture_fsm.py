@@ -9,7 +9,7 @@ import unittest
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from outfit.capture_fsm import (CaptureFSM, FsmConfig, Observation, EV_FRONT, EV_BACK,
-                                EV_CANCEL, EV_REARM)
+                                EV_CANCEL, EV_REARM, EV_ARM, EV_DISARM)
 
 W, H, FPS = 1280, 720, 10
 FRONT = (540, 60, 740, 690)     # 화면 중앙, 키 ~87%
@@ -18,12 +18,14 @@ BACK = (545, 60, 735, 690)
 
 
 def run(fsm, segments):
-    """segments: [(초, box, face), ...] -> 발생 이벤트 [(t, ev)]"""
+    """segments: [(초, box, face[, gesture]), ...] -> 발생 이벤트 [(t, ev)]"""
     t, out = 0.0, []
-    for dur, box, face in segments:
+    for seg in segments:
+        dur, box, face = seg[:3]
+        gesture = seg[3] if len(seg) > 3 else None
         for _ in range(int(dur * FPS)):
             n = 0 if box is None else 1
-            for ev in fsm.update(Observation(t, W, H, box, n, face)):
+            for ev in fsm.update(Observation(t, W, H, box, n, face, gesture)):
                 out.append((round(t, 1), ev))
             t += 1 / FPS
     return out
@@ -103,6 +105,66 @@ class CaptureFsmTest(unittest.TestCase):
             fsm = CaptureFSM(FsmConfig(stable_sec=n, mode='stable'))
             ev = run(fsm, [(5, FRONT, True)])
             self.assertAlmostEqual(ev[0][0], n, delta=0.15)
+
+
+class GestureModeTest(unittest.TestCase):
+    """mode='gesture': 손바닥 신호 -> 2초 대기 -> 손 내리고 멈추면 앞모습, 뒷모습은 motion 과 같음"""
+
+    PALM = (520, 30, 760, 690)   # 손을 들어 박스가 넓어진 상태
+
+    def cfg(self, **kw):
+        return FsmConfig(stable_sec=2.0, mode='gesture', **kw)
+
+    def test_palm_then_front_and_back(self):
+        fsm = CaptureFSM(self.cfg())
+        ev = run(fsm, [(2, FRONT, True), (1, self.PALM, True, 'Open_Palm'), (3, FRONT, True),
+                       (1, SIDE, None), (3, BACK, False)])
+        self.assertEqual(names(ev), [EV_ARM, 'FRONT', 'PROMPT_TURN', EV_BACK])
+        t_arm = ev[0][0]
+        t_front = ev[1][0]
+        self.assertGreaterEqual(t_front - t_arm, 2.0)   # 신호 후 최소 2초 뒤 촬영
+
+    def test_standing_without_palm_not_captured(self):
+        fsm = CaptureFSM(self.cfg())
+        ev = run(fsm, [(20, FRONT, True)])
+        self.assertEqual(ev, [])
+        self.assertEqual(fsm.status.reason, 'wait_palm')
+
+    def test_brief_palm_flash_ignored(self):
+        # 0.1초 스친 손바닥(오검출)은 신호로 보지 않음
+        fsm = CaptureFSM(self.cfg())
+        ev = run(fsm, [(2, FRONT, True), (0.1, FRONT, True, 'Open_Palm'), (10, FRONT, True)])
+        self.assertEqual(ev, [])
+
+    def test_other_gesture_ignored(self):
+        fsm = CaptureFSM(self.cfg())
+        ev = run(fsm, [(2, FRONT, True), (1, self.PALM, True, 'Thumb_Up'), (5, FRONT, True)])
+        self.assertEqual(ev, [])
+
+    def test_victory_accepted_when_configured(self):
+        fsm = CaptureFSM(self.cfg(gesture_names=('Open_Palm', 'Victory')))
+        ev = run(fsm, [(2, FRONT, True), (1, self.PALM, True, 'Victory'), (3, FRONT, True)])
+        self.assertEqual(names(ev)[:2], [EV_ARM, 'FRONT'])
+
+    def test_waits_until_hand_fully_lowered(self):
+        # 손을 내리는 중(Thumb_Up 등으로 인식)에는 찍지 않고, 손이 안 보인 뒤 0.5초 멈추면 촬영
+        fsm = CaptureFSM(self.cfg())
+        ev = run(fsm, [(2, FRONT, True), (1, self.PALM, True, 'Open_Palm'), (3, FRONT, True, 'Thumb_Up'),
+                       (2, FRONT, True)])
+        self.assertEqual(names(ev)[:2], [EV_ARM, 'FRONT'])
+        self.assertGreaterEqual(ev[1][0], 6.5)
+
+    def test_hand_kept_up_expires(self):
+        # 손을 계속 들고 있으면 앞모습을 찍지 않고 예약이 만료됨
+        fsm = CaptureFSM(self.cfg())
+        ev = run(fsm, [(2, FRONT, True), (12, FRONT, True, 'Open_Palm')])
+        self.assertIn(EV_DISARM, names(ev))
+        self.assertNotIn('FRONT', names(ev))
+
+    def test_out_of_position_after_palm_expires(self):
+        fsm = CaptureFSM(self.cfg())
+        ev = run(fsm, [(2, FRONT, True), (1, self.PALM, True, 'Open_Palm'), (12, None, None)])
+        self.assertEqual(names(ev), [EV_ARM, EV_DISARM])
 
 
 if __name__ == '__main__':

@@ -28,15 +28,20 @@ EXP = ROOT / 'experiments'
 
 
 def load_obs(path):
-    obs = []
+    """관측 로그 -> (Observation 목록, 손 제스처가 기록된 로그인지)"""
+    obs, has_gesture = [], False
     with open(path, encoding='utf-8') as f:
         for r in csv.DictReader(f):
             box = None
             if r['x1'] not in ('', 'None'):
                 box = tuple(float(r[k]) for k in ('x1', 'y1', 'x2', 'y2'))
             face = None if r['face'] == '' else r['face'] == '1'
-            obs.append(Observation(float(r['t']), int(r['W']), int(r['H']), box, int(r['n_person']), face))
-    return obs
+            g = r.get('gesture')            # 예전 로그에는 열이 없음, 모델 없이 찍으면 'NA'
+            if g is not None and g != 'NA':
+                has_gesture = True
+            obs.append(Observation(float(r['t']), int(r['W']), int(r['H']), box, int(r['n_person']), face,
+                                   g if g not in (None, '', 'NA') else None))
+    return obs, has_gesture
 
 
 def simulate(obs, cfg):
@@ -63,12 +68,17 @@ def main():
     rows = list(csv.DictReader(open(args.scenarios, encoding='utf-8')))
     if not rows:
         sys.exit('scenarios.csv 가 비어 있습니다.')
-    logs = {r['log']: load_obs(EXP / 'logs' / r['log']) for r in rows}
+    loaded = {r['log']: load_obs(EXP / 'logs' / r['log']) for r in rows}
+    logs = {k: v[0] for k, v in loaded.items()}
     n_values = [float(x) for x in args.n.split(',')]
+    # gesture 모드는 손 제스처가 기록된 로그가 모두 있을 때만 비교 (공정한 비교를 위해)
+    modes = [m for m in MODES if m != 'gesture' or all(v[1] for v in loaded.values())]
+    if 'gesture' not in modes:
+        print('[참고] 손 제스처가 기록되지 않은 로그가 있어 gesture 모드는 제외합니다.')
 
     out_rows = []
     summary = defaultdict(lambda: defaultdict(lambda: {'ok': 0, 'false': 0, 'miss': 0, 'cnt': 0, 't_front': [], 't_set': []}))
-    for mode in MODES:
+    for mode in modes:
         for n in n_values:
             for r in rows:
                 res = simulate(logs[r['log']], FsmConfig(stable_sec=n, mode=mode))
@@ -92,10 +102,11 @@ def main():
     scenarios = list(dict.fromkeys(r['scenario'] for r in rows))
     avg = lambda xs: f'{sum(xs) / len(xs):.1f}' if xs else '-'
     md = ['# F1 정지 시간(N)·뒤돌기 판정 방식 비교', '',
+          '(gesture 모드의 N 은 뒷모습 안정 시간에만 적용, 앞모습은 손바닥 신호 후 촬영)', '',
           f'녹화 {len(rows)}건 ({", ".join(f"{s} {sum(1 for r in rows if r["scenario"] == s)}건" for s in scenarios)})', '',
           '| 모드 | N(초) | 정상 세트 | 오촬영 | 놓침 | 앞모습까지(초) | 앞→뒤(초) |',
           '|---|---|---|---|---|---|---|']
-    for mode in MODES:
+    for mode in modes:
         for n in n_values:
             sc = summary[(mode, n)]
             ok = sum(v['ok'] for v in sc.values())
@@ -107,7 +118,7 @@ def main():
             md.append(f'| {mode} | {n:g} | {ok}/{exp_total} | {false} | {miss} | {avg(tf)} | {avg(ts)} |')
     md += ['', '## 시나리오별 오촬영 수', '', '| 모드 | N | ' + ' | '.join(scenarios) + ' |',
            '|---|---|' + '---|' * len(scenarios)]
-    for mode in MODES:
+    for mode in modes:
         for n in n_values:
             sc = summary[(mode, n)]
             md.append(f'| {mode} | {n:g} | ' + ' | '.join(

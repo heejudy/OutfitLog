@@ -255,3 +255,6 @@ fabric.properties
 edge_queue/
 venv/
 .venv/
+
+# MediaPipe 손 제스처 모델 (README 의 다운로드 명령으로 받음)
+*.task

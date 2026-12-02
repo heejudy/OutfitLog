@@ -18,18 +18,24 @@
   'stable'        : 뒤돌기 판정 없이 안정 시간만 다시 기다림 (가장 단순, 안 돌아도 찍힘)
   'motion'        : 앞모습 촬영 뒤 박스 변화(움직임)를 먼저 본 다음 다시 안정되면 촬영
   'motion_face'   : motion + 앞모습은 얼굴이 보일 때, 뒷모습은 얼굴이 안 보일 때만 촬영
+  'gesture'       : 손바닥(Open_Palm)을 gesture_hold_sec 동안 보이면 '촬영 예약'(ARMED) ->
+                    gesture_delay_sec 뒤 손을 내리고 잠깐(gesture_stable_sec) 멈추면 앞모습 촬영.
+                    서 있기만 해서는 찍히지 않으므로 지나가기·폰 보기 오촬영을 막는다.
+                    뒷모습은 손을 보여줄 수 없으므로 motion 과 같은 방식(움직임 후 N초 안정)으로 판정.
 
 상태 이유 코드(reason, 화면·로그 표기)
   OK 위치 조건 만족 / no_person 사람 없음 / multi_person 여러 명 / cut_off 머리·발 잘림
   too_far 너무 멂 / too_near 너무 가까움 / off_center 중앙 아님
   no_face_front 앞모습인데 얼굴 안 보임 / face_on_back 뒷모습인데 얼굴 보임 / wait_turn 회전(움직임) 대기
+  wait_palm 손바닥 신호 대기 / countdown 예약 후 대기 중 / hand_down 손을 내리고 멈추기 대기
 """
 from dataclasses import dataclass, field, asdict
 from typing import List, Optional, Tuple
 
 IDLE, TURN_WAIT, DONE = 'IDLE', 'TURN_WAIT', 'DONE'
 EV_FRONT, EV_PROMPT, EV_BACK, EV_CANCEL, EV_REARM = 'FRONT', 'PROMPT_TURN', 'BACK', 'CANCEL', 'REARM'
-MODES = ('stable', 'motion', 'motion_face')
+EV_ARM, EV_DISARM = 'ARMED', 'DISARM'
+MODES = ('stable', 'motion', 'motion_face', 'gesture')
 
 
 @dataclass
@@ -51,6 +57,13 @@ class FsmConfig:
     motion_w: float = 0.12           # 앞모습 촬영 박스 대비 너비 변화율이 이 이상이면 '움직임'
     motion_center: float = 0.04      # 또는 중심 이동이 이 이상이면 '움직임'
     leave_sec: float = 2.0           # DONE 후 재무장: 위치를 벗어난 시간
+    # 손바닥 신호 (mode='gesture')
+    gesture_names: Tuple[str, ...] = ('Open_Palm',)   # 촬영 신호로 인정할 제스처
+    gesture_hold_sec: float = 0.3    # 이 시간 이상 연속으로 보여야 신호로 인정 (순간 오검출 방지)
+    gesture_gap_sec: float = 0.3     # 이 시간 이하로 끊긴 것은 연속으로 봄 (프레임 누락 허용)
+    gesture_delay_sec: float = 2.0   # 신호 후 이 시간 동안 손 내리고 자세 잡기
+    gesture_stable_sec: float = 0.5  # 대기 후 손을 내린 상태로 이 시간 멈추면 앞모습 촬영
+    gesture_window_sec: float = 8.0  # 대기 후 이 시간 안에 못 찍으면 예약 취소
 
     def as_dict(self):
         return asdict(self)
@@ -64,6 +77,7 @@ class Observation:
     box: Optional[Tuple[float, float, float, float]] = None  # 주 인물 person 박스 (x1, y1, x2, y2)
     n_person: int = 0                         # 화면 안 '큰' 사람 수 (높이 30% 이상)
     face: Optional[bool] = None               # 주 인물 박스 상단에서 정면 얼굴 검출 여부
+    gesture: Optional[str] = None             # 손 제스처 이름 (예: 'Open_Palm', 'Victory'), 없으면 None
 
 
 @dataclass
@@ -73,6 +87,7 @@ class FsmStatus:
     reason: str
     stable_for: float
     moved: bool
+    countdown: float = 0.0           # gesture: 예약 후 남은 대기 시간
 
 
 class CaptureFSM:
@@ -86,6 +101,9 @@ class CaptureFSM:
         self._prompt_t = None
         self._moved = False
         self._out_t0 = None        # DONE 상태에서 위치를 벗어나기 시작한 시각
+        self._g_t0 = None          # 손바닥이 연속으로 보이기 시작한 시각
+        self._g_last = None        # 손바닥을 마지막으로 본 시각
+        self._armed_t = None       # 촬영 예약 시각 (gesture)
         self.status = FsmStatus(IDLE, False, '', 0.0, False)
 
     # ------------------------------------------------------------ 위치 조건
@@ -143,7 +161,10 @@ class CaptureFSM:
         stable_for = self._update_stability(o, in_pos)
         use_face = c.mode == 'motion_face'
 
-        if self.state == IDLE:
+        countdown = 0.0
+        if self.state == IDLE and c.mode == 'gesture':
+            reason, countdown = self._idle_gesture(o, in_pos, stable_for, reason, events)
+        elif self.state == IDLE:
             face_ok = (o.face is True) if use_face else True
             if in_pos and stable_for >= c.stable_sec and face_ok:
                 events += [EV_FRONT, EV_PROMPT]
@@ -157,7 +178,7 @@ class CaptureFSM:
 
         elif self.state == TURN_WAIT:
             elapsed = o.t - self._prompt_t
-            if c.mode in ('motion', 'motion_face') and not self._moved:
+            if c.mode in ('motion', 'motion_face', 'gesture') and not self._moved:
                 if o.box is None or not in_pos:
                     self._moved = True             # 회전 중 박스가 잠깐 사라지거나 조건을 벗어남
                 else:
@@ -193,6 +214,55 @@ class CaptureFSM:
                     events.append(EV_REARM)
                     self.state = IDLE
                     self._reset_stability()
+                    self._armed_t = None
 
-        self.status = FsmStatus(self.state, in_pos, reason, stable_for, self._moved)
+        self.status = FsmStatus(self.state, in_pos, reason, stable_for, self._moved, countdown)
         return events
+
+    # ------------------------------------------------------ 손바닥 신호
+    def _palm_held(self, o: Observation) -> bool:
+        """손바닥이 gesture_hold_sec 이상 (짧은 끊김 허용) 연속으로 보였는지."""
+        c = self.cfg
+        seen = o.box is not None and o.n_person <= 1 and o.gesture in c.gesture_names
+        if seen:
+            if self._g_last is None or o.t - self._g_last > c.gesture_gap_sec:
+                self._g_t0 = o.t
+            self._g_last = o.t
+            return o.t - self._g_t0 >= c.gesture_hold_sec
+        if self._g_last is not None and o.t - self._g_last > c.gesture_gap_sec:
+            self._g_t0 = self._g_last = None
+        return False
+
+    def _arm(self, t):
+        self._armed_t = t
+        self._g_t0 = self._g_last = None
+        self._reset_stability()
+
+    def _idle_gesture(self, o, in_pos, stable_for, reason, events):
+        c = self.cfg
+        if self._armed_t is None:
+            if self._palm_held(o):
+                self._arm(o.t)
+                events.append(EV_ARM)
+                return 'countdown', c.gesture_delay_sec
+            return (reason if not in_pos else 'wait_palm'), 0.0
+        waited = o.t - self._armed_t
+        if waited < c.gesture_delay_sec:
+            return 'countdown', c.gesture_delay_sec - waited
+        if waited > c.gesture_delay_sec + c.gesture_window_sec:
+            self._armed_t = None
+            events.append(EV_DISARM)
+            return 'wait_palm', 0.0
+        hand_down = o.gesture is None      # 손이 어떤 제스처로도 안 보여야 함 (내리는 중 Thumb_Up 등 제외)
+        if in_pos and hand_down and stable_for >= c.gesture_stable_sec:
+            events += [EV_FRONT, EV_PROMPT]
+            self.state = TURN_WAIT
+            self._front_box = o.box
+            self._prompt_t = o.t
+            self._moved = False
+            self._armed_t = None
+            self._reset_stability()
+            return reason, 0.0
+        if not hand_down:
+            self._reset_stability()          # 손이 완전히 사라진 뒤부터 멈춘 시간을 잼
+        return (reason if not in_pos else 'hand_down'), 0.0

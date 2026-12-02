@@ -24,7 +24,7 @@ Client_System/  Android Native App (Java) - 착장 목록·검색·상세       
 | `PHOTOBLOG_USERNAME`, `PHOTOBLOG_PASSWORD` | Edge | 토큰 발급용 계정 (또는 `PHOTOBLOG_TOKEN`) |
 | `GEMINI_API_KEY` 또는 `OPENAI_API_KEY` | Edge | Vision LLM 키 (둘 중 하나) |
 | `LLM_PROVIDER` | Edge | `gemini` / `openai` / `none` (생략 시 키가 있는 쪽) |
-| `GEMINI_MODEL`, `OPENAI_MODEL` | Edge | 선택, 기본 `gemini-2.5-flash` / `gpt-4o-mini` |
+| `GEMINI_MODEL`, `OPENAI_MODEL` | Edge | 선택, 기본 `gemini-3.5-flash-lite,gemini-3.1-flash-lite`(혼잡 시 다음 모델) / `gpt-4o-mini` |
 | `STUDENT_TAG` | Edge | 게시글 제목 표기, 기본 `5649` |
 | `OUTFIT_PRIVATE_DIR` | Edge | 실험 녹화 저장 폴더, 기본 `~/Desktop/OutfitLog_private` (저장소 밖) |
 | `DJANGO_SECRET_KEY`, `DJANGO_DEBUG` | Service | 배포 시 비밀키 설정, `DJANGO_DEBUG=0` |
@@ -43,19 +43,27 @@ pip install -r requirements.txt
 python manage.py migrate
 python manage.py createsuperuser
 python manage.py runserver
-python manage.py test blog        # 테스트 15개
+python manage.py test blog        # 테스트 17개
 ```
 
 ### Edge
 ```bash
 cd Edge_System
 python3 -m venv venv && source venv/bin/activate
-pip install -r requirements.txt "opencv-python<5"   # OpenCV 5 는 얼굴 검출(Haar) 미포함
+pip install -r requirements.txt
+# 손 제스처 모델 (MediaPipe 공식 배포, 약 8MB)
+curl -L -o weights/gesture_recognizer.task https://storage.googleapis.com/mediapipe-models/gesture_recognizer/gesture_recognizer/float16/latest/gesture_recognizer.task
 set -a; source .env; set +a
 python outfit_capture.py                              # 노트북 카메라, N=2초, motion_face
 python outfit_capture.py --stable-sec 3 --mode motion # 값 바꿔 실행
-python -m unittest discover -s tests_outfit           # 테스트 16개
+python outfit_capture.py --mode gesture               # 손바닥을 보이면 2초 뒤 앞모습 촬영
+python -m unittest discover -s tests_outfit           # 테스트 30개
 ```
+- `--mode gesture`: 손바닥(Open_Palm)을 0.3초 이상 보이면 촬영 예약 → 2초 동안 손을 내리고 자세 잡기 → 0.5초 멈추면 앞모습.
+  뒷모습은 손을 보여줄 수 없으므로 다른 모드처럼 "움직임 후 N초 정지"로 찍습니다. `--gesture Open_Palm,Victory` 로 브이도 허용.
+- 제스처 모델이 있으면 다른 모드로 실행해도 프레임마다 손 제스처가 로그에 기록되어, 같은 녹화로 gesture 모드까지 비교할 수 있습니다.
+- 개인정보: 저장되는 앞·뒤 사진은 **머리 부분을 배경색 타원으로 가린** 것만 남습니다. 그래서 Vision LLM·서버·앱 어디에도 얼굴이 가지 않습니다. 끄려면 `--keep-face`.
+- 노트북을 세로로 세워 쓰면 `--rotate cw` (화면이 거꾸로면 `ccw`).
 - 화면 창에서 `q` 로 종료. 촬영 세트는 `captures/<시각>_<id>/front.jpg, back.jpg, tags.json` 에 저장되고 서버로 게시됩니다.
 - 서버가 꺼져 있으면 `edge_queue/` 에 보관 후 자동 재전송합니다.
 
@@ -76,8 +84,9 @@ DJANGO_API_TOKEN=<서버에서 발급한 토큰>
    녹화 영상은 개인정보이므로 저장소 밖 `~/Desktop/OutfitLog_private/` 에만 저장됩니다 (`OUTFIT_PRIVATE_DIR` 로 변경 가능).
    저장소에는 숫자만 담긴 관측 로그(CSV)와 결과표만 올립니다.
    권장 시나리오: 정상(앞→뒤) 5회, 화면 앞 지나가기 3회, 뒤돌지 않고 서 있기(폰 보기) 3회, 처음부터 뒤돌아 서기 2회
+   정상 시나리오에서는 시작할 때 손바닥을 한 번 보여 주면 gesture 모드도 같은 녹화로 비교됩니다.
 2. `experiments/scenarios.csv` 에 로그 파일과 기대 세트 수를 적습니다 (`experiments/scenarios.example.csv` 참고).
-3. 같은 로그로 N=0.5~3초 × 판정 모드 3개(`stable` / `motion` / `motion_face`)를 다시 돌려 비교합니다.
+3. 같은 로그로 N=0.5~3초 × 판정 모드 4개(`stable` / `motion` / `motion_face` / `gesture`)를 다시 돌려 비교합니다.
    ```bash
    python experiments/sweep_fsm.py      # -> experiments/results/fsm_sweep.md
    ```

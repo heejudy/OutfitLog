@@ -17,6 +17,7 @@ class Post(models.Model):
 
     TAG_PENDING = 'pending'
     TAG_OK = 'ok'
+    UNKNOWN = '확인불가'   # LLM 이 옷을 볼 수 없을 때 (예: 아우터에 가려진 상의)
     TAG_FAILED = 'failed'
     TAG_STATUS_CHOICES = [
         (TAG_PENDING, '태그 대기'),
@@ -57,27 +58,37 @@ class Post(models.Model):
         return self.title
 
     # ------------------------------------------------------------------ F2
+    def _parts(self):
+        """화면에 보일 (색, 종류) 목록. 상의는 아우터 안에 입으므로 아우터가 있고 상의가
+        '확인불가'(안 보임)면 상의는 빼고, 그 색('기타' 등)도 표시하지 않는다."""
+        has_outer = bool(self.outer_type) and self.outer_type != '없음'
+        parts = []
+        for t, c, is_top in ((self.top_type, self.top_color, True), (self.bottom_type, self.bottom_color, False)):
+            if t == self.UNKNOWN:
+                if is_top and has_outer:
+                    continue
+                c = ''
+            parts.append((c, t))
+        if has_outer:
+            parts.append((self.outer_color, self.outer_type))
+        return parts
+
     @property
     def tags(self):
         """검색·표시용 태그 목록. 예) ['니트', '베이지', '청바지', '파랑']"""
-        values = [self.top_type, self.top_color, self.bottom_type, self.bottom_color]
-        if self.outer_type and self.outer_type != '없음':
-            values += [self.outer_type, self.outer_color]
         result = []
-        for v in values:
-            if v and v not in result:
-                result.append(v)
+        for c, t in self._parts():
+            for v in (t, c):
+                if v and v not in result:
+                    result.append(v)
         return result
 
     @property
     def outfit_label(self):
-        """사람이 읽는 요약. 예) '베이지 니트 + 파랑 청바지'"""
+        """사람이 읽는 요약. 예) '베이지 니트 + 파랑 청바지', 상의가 아우터에 가려지면 '파랑 청바지 + 검정 점퍼'"""
         if self.tag_status != self.TAG_OK:
             return ''
-        parts = [f'{self.top_color} {self.top_type}'.strip(), f'{self.bottom_color} {self.bottom_type}'.strip()]
-        if self.outer_type and self.outer_type != '없음':
-            parts.append(f'{self.outer_color} {self.outer_type}'.strip())
-        return ' + '.join(p for p in parts if p)
+        return ' + '.join(f'{c} {t}'.strip() for c, t in self._parts() if t)
 
     # ------------------------------------------------------------------ F3
     def similar_recent(self, days=None):

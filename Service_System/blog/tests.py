@@ -169,13 +169,13 @@ class OutfitAPITest(APITestCase):
         self.client.credentials(HTTP_AUTHORIZATION="Token " + Token.objects.create(user=self.user).key)
         self.url = "/api_root/Post/"
 
-    def outfit(self, uid, when, top=("니트", "베이지"), bottom=("청바지", "파랑"), status="ok"):
+    def outfit(self, uid, when, top=("니트", "베이지"), bottom=("청바지", "파랑"), status="ok", outer=("없음", "")):
         data = {
             "uid": uid, "title": f"{when[:10]} 착장 (5649)", "text": "",
             "created_date": when, "published_date": when,
             "image": make_jpeg("front.jpg"), "image_back": make_jpeg("back.jpg"),
             "top_type": top[0], "top_color": top[1], "bottom_type": bottom[0], "bottom_color": bottom[1],
-            "outer_type": "없음", "outer_color": "", "tag_status": status,
+            "outer_type": outer[0], "outer_color": outer[1], "tag_status": status,
         }
         res = self.client.post(self.url, data, format="multipart")
         self.assertEqual(res.status_code, 201, res.data)
@@ -189,6 +189,17 @@ class OutfitAPITest(APITestCase):
         self.assertEqual(data["tags"], ["니트", "베이지", "청바지", "파랑"])
         self.assertEqual(data["outfit_label"], "베이지 니트 + 파랑 청바지")
         self.assertEqual(Post.objects.count(), 1)
+
+    def test_hidden_top_under_outer_not_shown(self):
+        """F2: 아우터에 가려 상의가 '확인불가'면 상의·그 색은 표시하지 않음 (예전 '기타' 값도)"""
+        data = self.outfit("set-h", "2026-12-02T08:00:00+09:00", top=("확인불가", "기타"), outer=("점퍼", "검정"))
+        self.assertEqual(data["tags"], ["청바지", "파랑", "점퍼", "검정"])
+        self.assertEqual(data["outfit_label"], "파랑 청바지 + 검정 점퍼")
+
+    def test_hidden_top_without_outer_still_shown(self):
+        """아우터도 없는데 상의를 못 봤으면 '확인불가'를 그대로 보여 줌 (색은 빼고)"""
+        data = self.outfit("set-n", "2026-12-02T08:00:00+09:00", top=("확인불가", ""))
+        self.assertEqual(data["outfit_label"], "확인불가 + 파랑 청바지")
 
     def test_filter_by_tag_and_date(self):
         """F3: 태그 검색(여러 단어 AND)과 날짜 검색"""
