@@ -43,7 +43,7 @@ pip install -r requirements.txt
 python manage.py migrate
 python manage.py createsuperuser
 python manage.py runserver
-python manage.py test blog        # 테스트 17개
+python manage.py test blog        # 테스트 28개
 ```
 
 ### Edge
@@ -109,6 +109,13 @@ git clone https://github.com/heejudy/OutfitLog.git
 cd OutfitLog/Service_System
 mkvirtualenv outfitlog --python=python3.13 && pip install -r requirements.txt
 python manage.py migrate && python manage.py createsuperuser && python manage.py collectstatic
+python manage.py create_viewer viewer   # 보기 전용 계정 (비밀번호를 물어봄)
 ```
-Web 탭: Source `~/OutfitLog/Service_System`, WSGI 에 `mysite.settings`, Static `/static/` → `staticfiles`, `/media/` → `media`,
+- 블로그 화면은 **로그인한 사람만** 볼 수 있습니다 (`/accounts/login/`). 글 쓰기·고치기는 관리자만 가능합니다.
+- 교수님 확인용으로 `viewer` 같은 보기 전용 계정을 만들고, 아이디·비밀번호는 **보고서·제출 양식에만** 적습니다 (저장소에 올리지 않음).
+  이 계정은 목록·상세만 볼 수 있고 글 작성·수정, 관리자 페이지, REST API 는 쓸 수 없습니다.
+  비밀번호 변경: `python manage.py create_viewer viewer --reset`
+- 사진 파일(`/media/...`)도 웹은 로그인, Android 앱은 토큰이 있어야 받을 수 있습니다. 없으면 404.
+- Edge 게시와 Android 앱은 관리자 계정의 토큰을 그대로 사용합니다.
+Web 탭: Source `~/OutfitLog/Service_System`, WSGI 에 `mysite.settings`, Static 은 `/static/` → `staticfiles` **하나만** (`/media/` 는 넣지 않음: 사진은 Django 가 로그인·토큰 확인 후 보냄),
 Environment 에 `DJANGO_SECRET_KEY`, `DJANGO_DEBUG=0` 설정.

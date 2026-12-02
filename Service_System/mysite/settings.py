@@ -112,6 +112,11 @@ LANGUAGE_CODE = 'ko-kr'
 TIME_ZONE = 'Asia/Seoul'
 
 # F3: '유사 코디 최근 착용' 판정 기간(일)
+# 블로그 화면은 로그인한 사람만 (교수님은 보기 전용 계정으로 확인)
+LOGIN_URL = 'login'
+LOGIN_REDIRECT_URL = 'post_list'
+LOGOUT_REDIRECT_URL = 'login'
+
 SIMILAR_DAYS = int(os.environ.get('SIMILAR_DAYS', '7'))
 
 USE_I18N = True

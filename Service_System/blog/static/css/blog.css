@@ -99,3 +99,25 @@ h1, h2, h3, h4 {
 .similar-box { background: #fff3e0; border-left: 4px solid #f28c00; padding: 10px 14px; margin: 12px 0; }
 .similar-box ul { margin: 6px 0 0; padding-left: 18px; }
 .outfit-label { font-size: 16px; color: #444; }
+
+/* 로그인·로그아웃 */
+/* .top-menu:hover 의 26pt 가 덮어쓰지 않게 hover 도 같이 지정 */
+.logout-form, .logout-form:hover { font-size: 16pt; margin-top: 12px; }
+.logout-form .login-user { margin-right: 10px; font-weight: bold; vertical-align: middle; }
+.logout-form .logout-btn { vertical-align: middle; }
+.page-header > a.top-menu { margin-top: 10px; }  /* + 아이콘을 로그아웃 버튼과 같은 높이로 */
+.logout-btn {
+    background: #ffffff;
+    color: #000000;
+    border: none;
+    border-radius: 16px;
+    padding: 5px 14px;
+    font-size: 16pt;
+    font-weight: bold;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
+    cursor: pointer;
+}
+
+/* 로그인 페이지 */
+.login-form { max-width: 320px; }
+.login-note { color: #666; }

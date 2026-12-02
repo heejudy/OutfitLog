@@ -1,7 +1,12 @@
 from django.conf import settings
+from django.contrib.auth.decorators import login_required
+from django.core.exceptions import PermissionDenied
+from django.http import Http404
 from django.shortcuts import render, get_object_or_404, redirect
 from django.utils import timezone
-from rest_framework import status, viewsets
+from django.views.static import serve
+from rest_framework import exceptions, status, viewsets
+from rest_framework.authentication import TokenAuthentication
 from rest_framework.decorators import action
 from rest_framework.response import Response
 
@@ -11,6 +16,17 @@ from .models import Post
 from .serializers import PostSerializer
 
 
+def staff_required(view):
+    """글 쓰기·고치기는 관리자만. 보기 전용 계정은 로그인돼 있어도 403."""
+    @login_required
+    def wrapped(request, *args, **kwargs):
+        if not request.user.is_staff:
+            raise PermissionDenied
+        return view(request, *args, **kwargs)
+    return wrapped
+
+
+@login_required
 def post_list(request):
     # 최근 촬영 순 + F3 날짜·태그 검색 (?date=2026-12-01, ?tag=청바지)
     posts = Post.objects.filter(published_date__lte=timezone.now()).order_by('-created_date')
@@ -23,6 +39,7 @@ def post_list(request):
     })
 
 
+@login_required
 def post_detail(request, pk):
     post = get_object_or_404(Post, pk=pk)
     return render(request, 'blog/post_detail.html', {
@@ -32,6 +49,7 @@ def post_detail(request, pk):
     })
 
 
+@staff_required
 def post_new(request):
     if request.method == "POST":
         form = PostForm(request.POST)
@@ -46,6 +64,7 @@ def post_new(request):
     return render(request, 'blog/post_edit.html', {'form': form})
 
 
+@staff_required
 def post_edit(request, pk):
     post = get_object_or_404(Post, pk=pk)
     if request.method == "POST":
@@ -61,6 +80,25 @@ def post_edit(request, pk):
     return render(request, 'blog/post_edit.html', {'form': form})
 
 
+def protected_media(request, path):
+    """사진 파일(/media/...)도 로그인한 사람에게만.
+    웹은 로그인 세션, Android 앱은 'Authorization: Token ...' 헤더로 확인한다.
+    안 되면 사진이 있는지조차 알 수 없게 404. 경로 검사는 Django serve 가 한다 (../ 차단)."""
+    user = request.user
+    if not user.is_authenticated:
+        try:
+            result = TokenAuthentication().authenticate(request)
+        except exceptions.AuthenticationFailed:
+            result = None
+        user = result[0] if result else None
+    if user is None or not user.is_active:
+        raise Http404
+    response = serve(request, path, document_root=settings.MEDIA_ROOT)
+    response['Cache-Control'] = 'private, max-age=3600'  # 공용 캐시(프록시)에 남지 않게
+    return response
+
+
+@login_required
 def js_test(request):
     return render(request, 'blog/js_test.html', {})
 

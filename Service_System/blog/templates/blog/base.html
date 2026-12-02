@@ -12,9 +12,16 @@
 <body>
     <div class="page-header">
         {% if user.is_authenticated %}
+        <form method="post" action="{% url 'logout' %}" class="top-menu logout-form">
+            {% csrf_token %}
+            <span class="login-user">{{ user.username }}</span>
+            <button type="submit" class="logout-btn">로그아웃</button>
+        </form>
+        {% if user.is_staff %}
         <a href="{% url 'post_new' %}" class="top-menu">
             <span class="glyphicon glyphicon-plus"></span>
         </a>
+        {% endif %}
         {% endif %}
         <h1><a href="/">Outfit Log</a></h1>
     </div>

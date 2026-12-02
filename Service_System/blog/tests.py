@@ -244,6 +244,7 @@ class OutfitAPITest(APITestCase):
     def test_web_list_search(self):
         """웹 블로그 목록에서도 태그 검색 동작"""
         self.outfit("w1", "2026-11-01T08:00:00+09:00")  # 게시 시각이 지난 기록만 웹에 노출
+        self.client.force_login(self.user)  # 웹 화면은 로그인 필요
         res = self.client.get("/", {"tag": "청바지"})
         self.assertContains(res, "#청바지")
         self.assertContains(res, "검색 결과 1건")
@@ -255,3 +256,105 @@ class OutfitAPITest(APITestCase):
         res = self.client.post(self.url, data, format="multipart")
         self.assertEqual(res.status_code, 201, res.data)
         self.assertEqual(res.data["tag_raw"]["provider"], "none")
+
+
+# ---------------------------------------------------------------------------
+# 배포: 블로그 화면은 로그인 필요, 보기 전용 계정(교수님 확인용)은 읽기만
+# ---------------------------------------------------------------------------
+from django.core.management import call_command
+from django.core.management.base import CommandError
+from django.test import TestCase
+
+
+@override_settings(MEDIA_ROOT=TEMP_MEDIA)
+class WebAccessTest(TestCase):
+
+    def setUp(self):
+        User = get_user_model()
+        self.admin = User.objects.create_superuser(username="owner", email="o@example.com", password="OwnerPassword123!")
+        call_command("create_viewer", "viewer", password="ViewerPassword123!")
+        self.viewer = User.objects.get(username="viewer")
+        self.post = Post.objects.create(author=self.admin, title="착장", text="", image=make_jpeg(),
+                                        published_date=timezone.now() - timedelta(minutes=1))
+
+    def test_anonymous_redirected_to_login(self):
+        """로그인 안 하면 목록·상세·글쓰기 모두 로그인 페이지로"""
+        for url in ["/", f"/post/{self.post.pk}/", "/post/new/", f"/post/{self.post.pk}/edit/"]:
+            res = self.client.get(url)
+            self.assertEqual(res.status_code, 302, url)
+            self.assertTrue(res["Location"].startswith("/accounts/login/"), url)
+
+    def test_login_page_and_login(self):
+        self.assertContains(self.client.get("/accounts/login/"), "로그인")
+        res = self.client.post("/accounts/login/", {"username": "viewer", "password": "ViewerPassword123!"})
+        self.assertRedirects(res, "/")
+
+    def test_viewer_can_read_but_not_write(self):
+        """보기 전용 계정: 목록·상세는 200, 글쓰기·고치기는 403, + 버튼 안 보임"""
+        self.client.force_login(self.viewer)
+        res = self.client.get("/")
+        self.assertContains(res, "착장")
+        self.assertNotContains(res, 'href="/post/new/"')
+        self.assertEqual(self.client.get(f"/post/{self.post.pk}/").status_code, 200)
+        self.assertEqual(self.client.get("/post/new/").status_code, 403)
+        self.assertEqual(self.client.post(f"/post/{self.post.pk}/edit/", {"title": "바꿈", "text": ""}).status_code, 403)
+        self.post.refresh_from_db()
+        self.assertEqual(self.post.title, "착장")
+
+    def test_viewer_cannot_use_api_or_admin(self):
+        self.client.force_login(self.viewer)
+        self.assertEqual(self.client.get("/api_root/Post/").status_code, 403)
+        self.assertEqual(self.client.get("/admin/").status_code, 302)  # 관리자 로그인으로 돌려보냄
+
+    def test_admin_can_write(self):
+        self.client.force_login(self.admin)
+        res = self.client.get("/")
+        self.assertContains(res, 'href="/post/new/"')
+        self.assertEqual(self.client.get("/post/new/").status_code, 200)
+
+    def test_logout(self):
+        self.client.force_login(self.viewer)
+        res = self.client.post("/accounts/logout/")
+        self.assertRedirects(res, "/accounts/login/")
+        self.assertEqual(self.client.get("/").status_code, 302)
+
+    def test_create_viewer_rules(self):
+        """이미 있으면 --reset 필요, 관리자 계정은 보기 전용으로 못 바꿈, 약한 비밀번호 거절"""
+        self.assertFalse(self.viewer.is_staff)
+        with self.assertRaises(CommandError):
+            call_command("create_viewer", "viewer", password="Another123!pw")
+        call_command("create_viewer", "viewer", "--reset", password="Another123!pw")
+        self.assertTrue(self.client.login(username="viewer", password="Another123!pw"))
+        with self.assertRaises(CommandError):
+            call_command("create_viewer", "owner", "--reset", password="Another123!pw")
+        with self.assertRaises(CommandError):
+            call_command("create_viewer", "weak", password="1234")
+
+    # --- 사진 파일(/media/)도 로그인·토큰 확인 ---
+    def media_url(self):
+        return self.post.image.url  # /media/images/YYYY/MM/DD/...jpg
+
+    def test_media_hidden_from_anonymous(self):
+        self.assertEqual(self.client.get(self.media_url()).status_code, 404)
+
+    def test_media_for_logged_in_viewer(self):
+        self.client.force_login(self.viewer)
+        res = self.client.get(self.media_url())
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(res["Content-Type"], "image/jpeg")
+        self.assertIn("private", res["Cache-Control"])
+
+    def test_media_with_app_token(self):
+        """Android 앱: 'Authorization: Token ...' 헤더로 사진 받기, 틀린 토큰은 404"""
+        token = Token.objects.create(user=self.admin)
+        res = self.client.get(self.media_url(), HTTP_AUTHORIZATION="Token " + token.key)
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(self.client.get(self.media_url(), HTTP_AUTHORIZATION="Token wrong").status_code, 404)
+
+    def test_media_path_traversal_blocked(self):
+        self.client.force_login(self.admin)
+        """media 폴더 밖 파일(settings.py 등)은 관리자라도 못 받음 (Django 가 400/404 로 막음)"""
+        for url in ["/media/../mysite/settings.py", "/media/%2e%2e/mysite/settings.py"]:
+            res = self.client.get(url)
+            self.assertIn(res.status_code, [400, 404], url)
+            self.assertNotIn(b"SECRET_KEY", b"".join(getattr(res, "streaming_content", [res.content])))
