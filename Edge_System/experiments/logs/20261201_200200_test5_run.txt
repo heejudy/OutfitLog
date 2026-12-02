@@ -1,0 +1,9 @@
+20:02:00 [Edge] 시작 source=0 mode=gesture N=2.0 rotate=cw
+20:02:05 [F1] 손바닥 신호 -> 2초 뒤 촬영
+20:02:07 [Edge] 오류로 종료:
+Traceback (most recent call last):
+  File "OutfitLog/Edge_System/outfit_capture.py", line 345, in main
+    ok_w = cv2.imwrite(str(set_dir / 'front.jpg'), front_img, [cv2.IMWRITE_JPEG_QUALITY, 90])
+TypeError: imwrite() takes 2 positional arguments but 3 were given
+
+20:02:08 [Edge] 종료: 앞 1회, 세트 0개, 취소 0회, 39프레임 / 로그 OutfitLog/Edge_System/experiments/logs/20261201_200200_test5.csv

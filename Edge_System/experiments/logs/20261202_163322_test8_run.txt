@@ -1,0 +1,9 @@
+16:33:22 [Edge] 시작 source=0 mode=gesture N=2.0 rotate=cw
+16:33:56 [F1] 손바닥 신호 -> 2초 뒤 촬영
+16:34:06 [F1] 촬영 예약 취소 (시간 안에 자세를 잡지 못함)
+16:34:08 [F1] 손바닥 신호 -> 2초 뒤 촬영
+16:34:18 [F1] 촬영 예약 취소 (시간 안에 자세를 잡지 못함)
+16:34:29 [F1] 손바닥 신호 -> 2초 뒤 촬영
+16:34:36 [F1] 앞모습 저장 OK: OutfitLog/Edge_System/captures/20261202_163436_e7bea559/front.jpg
+16:34:43 [F1] 뒷모습 저장 OK -> 세트 완료: OutfitLog/Edge_System/captures/20261202_163436_e7bea559
+16:35:32 [Edge] 종료: 앞 1회, 세트 1개, 취소 0회, 1066프레임 / 로그 OutfitLog/Edge_System/experiments/logs/20261202_163322_test8.csv
