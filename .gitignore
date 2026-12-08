@@ -40,3 +40,6 @@ Edge_System/edge_queue_failed/
 Edge_System/.env
 !.env.example
 
+
+# 대용량 발표/보고서 파일 (GitHub 100MB 제한)
+*.pptx

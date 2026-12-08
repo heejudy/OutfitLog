@@ -1,0 +1,6 @@
+서비스 URL : https://heeju1223.pythonanywhere.com
+GitHub URL : https://github.com/heejudy/OutfitLog
+
+보기 전용 계정 (글 보기만 가능, 작성·수정 불가)
+아이디 : viewer
+비밀번호 : pass5649
