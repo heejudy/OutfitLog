@@ -1,0 +1,8 @@
+21:11:45 [Edge] 시작 source=0 mode=gesture N=2.0 rotate=cw
+21:12:34 [F1] 손바닥 신호 -> 2초 뒤 촬영
+21:12:44 [F1] 촬영 예약 취소 (시간 안에 자세를 잡지 못함)
+21:12:45 [F1] 손바닥 신호 -> 2초 뒤 촬영
+21:12:49 [F1] 앞모습 저장 OK: /Users/moheeju/Desktop/4-1/모바일웹서비스프로젝트/final/OutfitLog/Edge_System/captures/20261208_211249_8724f070/front.jpg
+21:12:59 [F1] 뒷모습 저장 OK -> 세트 완료: /Users/moheeju/Desktop/4-1/모바일웹서비스프로젝트/final/OutfitLog/Edge_System/captures/20261208_211249_8724f070
+21:14:25 [Edge] 중단됨 (Ctrl-C 또는 종료 신호)
+21:14:25 [Edge] 종료: 앞 1회, 세트 1개, 취소 0회, 1376프레임 / 로그 /Users/moheeju/Desktop/4-1/모바일웹서비스프로젝트/final/OutfitLog/Edge_System/experiments/logs/20261208_211145.csv

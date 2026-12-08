@@ -1,0 +1,28 @@
+{
+  "source": "0",
+  "rotate": "cw",
+  "fsm": {
+    "stable_sec": 2.0,
+    "mode": "gesture",
+    "margin": 0.02,
+    "min_h": 0.55,
+    "max_h": 0.97,
+    "center_zone": 0.2,
+    "tol_center": 0.03,
+    "tol_h": 0.05,
+    "tol_w": 0.1,
+    "turn_min_sec": 1.0,
+    "turn_timeout_sec": 15.0,
+    "motion_w": 0.12,
+    "motion_center": 0.04,
+    "leave_sec": 2.0,
+    "gesture_names": [
+      "Open_Palm"
+    ],
+    "gesture_hold_sec": 0.3,
+    "gesture_gap_sec": 0.3,
+    "gesture_delay_sec": 2.0,
+    "gesture_stable_sec": 0.5,
+    "gesture_window_sec": 8.0
+  }
+}

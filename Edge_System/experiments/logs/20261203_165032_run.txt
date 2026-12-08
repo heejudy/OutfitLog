@@ -1,0 +1,21 @@
+16:50:32 [Edge] 시작 source=0 mode=gesture N=2.0 rotate=cw
+16:51:43 [F1] 손바닥 신호 -> 2초 뒤 촬영
+16:51:47 [F1] 앞모습 저장 OK: /Users/moheeju/Desktop/4-1/모바일웹서비스프로젝트/final/OutfitLog/Edge_System/captures/20261203_165147_197d0dd4/front.jpg
+16:51:53 [F1] 뒷모습 저장 OK -> 세트 완료: /Users/moheeju/Desktop/4-1/모바일웹서비스프로젝트/final/OutfitLog/Edge_System/captures/20261203_165147_197d0dd4
+16:52:40 [F1] 손바닥 신호 -> 2초 뒤 촬영
+16:52:47 [F1] 앞모습 저장 OK: /Users/moheeju/Desktop/4-1/모바일웹서비스프로젝트/final/OutfitLog/Edge_System/captures/20261203_165247_ae799bc4/front.jpg
+16:52:52 [F1] 뒷모습 저장 OK -> 세트 완료: /Users/moheeju/Desktop/4-1/모바일웹서비스프로젝트/final/OutfitLog/Edge_System/captures/20261203_165247_ae799bc4
+16:53:30 [F1] 손바닥 신호 -> 2초 뒤 촬영
+16:53:40 [F1] 촬영 예약 취소 (시간 안에 자세를 잡지 못함)
+16:55:20 [F1] 손바닥 신호 -> 2초 뒤 촬영
+16:55:30 [F1] 촬영 예약 취소 (시간 안에 자세를 잡지 못함)
+16:55:36 [F1] 손바닥 신호 -> 2초 뒤 촬영
+16:55:39 [F1] 앞모습 저장 OK: /Users/moheeju/Desktop/4-1/모바일웹서비스프로젝트/final/OutfitLog/Edge_System/captures/20261203_165539_5616fb6b/front.jpg
+16:55:45 [F1] 뒷모습 저장 OK -> 세트 완료: /Users/moheeju/Desktop/4-1/모바일웹서비스프로젝트/final/OutfitLog/Edge_System/captures/20261203_165539_5616fb6b
+16:57:17 [F1] 손바닥 신호 -> 2초 뒤 촬영
+16:57:20 [F1] 앞모습 저장 OK: /Users/moheeju/Desktop/4-1/모바일웹서비스프로젝트/final/OutfitLog/Edge_System/captures/20261203_165720_b964f676/front.jpg
+16:57:35 [F1] 뒷모습 저장 OK -> 세트 완료: /Users/moheeju/Desktop/4-1/모바일웹서비스프로젝트/final/OutfitLog/Edge_System/captures/20261203_165720_b964f676
+16:58:14 [F1] 손바닥 신호 -> 2초 뒤 촬영
+16:58:18 [F1] 앞모습 저장 OK: /Users/moheeju/Desktop/4-1/모바일웹서비스프로젝트/final/OutfitLog/Edge_System/captures/20261203_165818_464978b8/front.jpg
+16:58:23 [F1] 뒷모습 저장 OK -> 세트 완료: /Users/moheeju/Desktop/4-1/모바일웹서비스프로젝트/final/OutfitLog/Edge_System/captures/20261203_165818_464978b8
+16:58:53 [Edge] 종료: 앞 5회, 세트 5개, 취소 0회, 4316프레임 / 로그 /Users/moheeju/Desktop/4-1/모바일웹서비스프로젝트/final/OutfitLog/Edge_System/experiments/logs/20261203_165032.csv

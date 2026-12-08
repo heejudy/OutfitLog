@@ -1,0 +1,6 @@
+22:15:04 [Edge] 시작 source=0 mode=gesture N=2.0 rotate=cw
+22:15:23 [F1] 손바닥 신호 -> 2초 뒤 촬영
+22:15:27 [F1] 앞모습 저장 OK: /Users/moheeju/Desktop/4-1/모바일웹서비스프로젝트/final/OutfitLog/Edge_System/captures/20261208_221527_ced232a7/front.jpg
+22:15:42 [F1] 세트 취소 (뒷모습 시간 초과)
+22:15:57 [Edge] 중단됨 (Ctrl-C 또는 종료 신호)
+22:15:58 [Edge] 종료: 앞 1회, 세트 0개, 취소 1회, 436프레임 / 로그 /Users/moheeju/Desktop/4-1/모바일웹서비스프로젝트/final/OutfitLog/Edge_System/experiments/logs/20261208_221504.csv

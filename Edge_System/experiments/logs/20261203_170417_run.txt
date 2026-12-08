@@ -1,0 +1,17 @@
+17:04:17 [Edge] 시작 source=0 mode=gesture N=2.0 rotate=cw
+17:04:55 [F1] 손바닥 신호 -> 2초 뒤 촬영
+17:04:58 [F1] 앞모습 저장 OK: /Users/moheeju/Desktop/4-1/모바일웹서비스프로젝트/final/OutfitLog/Edge_System/captures/20261203_170458_f08b7da9/front.jpg
+17:05:04 [F1] 뒷모습 저장 OK -> 세트 완료: /Users/moheeju/Desktop/4-1/모바일웹서비스프로젝트/final/OutfitLog/Edge_System/captures/20261203_170458_f08b7da9
+17:05:59 [F1] 손바닥 신호 -> 2초 뒤 촬영
+17:06:02 [F1] 앞모습 저장 OK: /Users/moheeju/Desktop/4-1/모바일웹서비스프로젝트/final/OutfitLog/Edge_System/captures/20261203_170602_4ee61139/front.jpg
+17:06:08 [F1] 뒷모습 저장 OK -> 세트 완료: /Users/moheeju/Desktop/4-1/모바일웹서비스프로젝트/final/OutfitLog/Edge_System/captures/20261203_170602_4ee61139
+17:07:19 [F1] 손바닥 신호 -> 2초 뒤 촬영
+17:07:21 [F1] 앞모습 저장 OK: /Users/moheeju/Desktop/4-1/모바일웹서비스프로젝트/final/OutfitLog/Edge_System/captures/20261203_170721_93d9bbac/front.jpg
+17:07:27 [F1] 뒷모습 저장 OK -> 세트 완료: /Users/moheeju/Desktop/4-1/모바일웹서비스프로젝트/final/OutfitLog/Edge_System/captures/20261203_170721_93d9bbac
+17:07:52 [F1] 손바닥 신호 -> 2초 뒤 촬영
+17:07:54 [F1] 앞모습 저장 OK: /Users/moheeju/Desktop/4-1/모바일웹서비스프로젝트/final/OutfitLog/Edge_System/captures/20261203_170754_0f98aca4/front.jpg
+17:08:00 [F1] 뒷모습 저장 OK -> 세트 완료: /Users/moheeju/Desktop/4-1/모바일웹서비스프로젝트/final/OutfitLog/Edge_System/captures/20261203_170754_0f98aca4
+17:09:34 [F1] 손바닥 신호 -> 2초 뒤 촬영
+17:09:36 [F1] 앞모습 저장 OK: /Users/moheeju/Desktop/4-1/모바일웹서비스프로젝트/final/OutfitLog/Edge_System/captures/20261203_170936_95e92673/front.jpg
+17:09:43 [F1] 뒷모습 저장 OK -> 세트 완료: /Users/moheeju/Desktop/4-1/모바일웹서비스프로젝트/final/OutfitLog/Edge_System/captures/20261203_170936_95e92673
+17:10:27 [Edge] 종료: 앞 5회, 세트 5개, 취소 0회, 2957프레임 / 로그 /Users/moheeju/Desktop/4-1/모바일웹서비스프로젝트/final/OutfitLog/Edge_System/experiments/logs/20261203_170417.csv

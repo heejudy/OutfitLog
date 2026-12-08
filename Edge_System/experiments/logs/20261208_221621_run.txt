@@ -1,0 +1,5 @@
+22:16:21 [Edge] 시작 source=0 mode=gesture N=2.0 rotate=cw
+22:16:35 [F1] 손바닥 신호 -> 2초 뒤 촬영
+22:16:37 [F1] 앞모습 저장 OK: /Users/moheeju/Desktop/4-1/모바일웹서비스프로젝트/final/OutfitLog/Edge_System/captures/20261208_221637_976b2717/front.jpg
+22:16:47 [F1] 뒷모습 저장 OK -> 세트 완료: /Users/moheeju/Desktop/4-1/모바일웹서비스프로젝트/final/OutfitLog/Edge_System/captures/20261208_221637_976b2717
+22:19:12 [Edge] 종료: 앞 1회, 세트 1개, 취소 0회, 1460프레임 / 로그 /Users/moheeju/Desktop/4-1/모바일웹서비스프로젝트/final/OutfitLog/Edge_System/experiments/logs/20261208_221621.csv
