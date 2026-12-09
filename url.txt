@@ -4,3 +4,5 @@ GitHub URL : https://github.com/heejudy/OutfitLog
 보기 전용 계정 (글 보기만 가능, 작성·수정 불가)
 아이디 : viewer
 비밀번호 : pass5649
+
+보고서 ppt 구글드라이브 링크: https://docs.google.com/presentation/d/1wD_9UI_bdOMt6amPikdTs7XUFNMdMDso/edit?usp=drive_link&ouid=100271785939018049997&rtpof=true&sd=true
